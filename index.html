@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#06121A">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Saint-Barth">
+<title>Saint-Barth · Carnet de bord</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="leaflet.css">
+<style>
+:root{--bg:#06121A;--bg2:#0C1C26;--s1:rgba(255,255,255,.05);--s2:rgba(255,255,255,.09);--ln:rgba(255,255,255,.09);--tx:#F2F5F7;--tx2:#93A6B2;--tx3:#5F7381;--aq:#6FE0D8;--sand:#E9D8B4;--ok:#5FD39A;--mid:#F2D24B;--warn:#F59E4B;--bad:#FF6B6B;--cur:#5AB8FF;--trk:#FF9F5A;--tab:64px;--sb:env(safe-area-inset-bottom);--st:env(safe-area-inset-top);--f:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,system-ui,sans-serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font-family:var(--f);font-size:15px;line-height:1.45;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums;overscroll-behavior:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+input,select,textarea{font:inherit;color:var(--tx)}
+.view{position:fixed;inset:0 0 calc(var(--tab) + var(--sb)) 0;overflow-y:auto;display:none;-webkit-overflow-scrolling:touch}
+.view.on{display:block}
+.wrap{max-width:600px;margin:0 auto;padding:calc(var(--st) + 14px) 16px 40px}
+.lt{font-size:32px;font-weight:700;letter-spacing:-.025em;margin:6px 0 2px}
+.cap{font-size:11px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--tx2)}
+.t2{color:var(--tx2)}.t3{color:var(--tx3)}
+.card{background:var(--s1);border:1px solid var(--ln);border-radius:22px;padding:18px;margin-top:12px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.pill{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:99px;font-size:12px;font-weight:650;white-space:nowrap;background:var(--s2);color:var(--tx2)}
+.pill i{width:7px;height:7px;border-radius:50%;background:currentColor}
+.c-ok{color:var(--ok)}.c-mid{color:var(--mid)}.c-warn{color:var(--warn)}.c-bad{color:var(--bad)}
+.b-ok{color:var(--ok);background:rgba(95,211,154,.13)}.b-mid{color:var(--mid);background:rgba(242,210,75,.13)}.b-warn{color:var(--warn);background:rgba(245,158,75,.14)}.b-bad{color:var(--bad);background:rgba(255,107,107,.14)}
+.glass{background:rgba(8,22,32,.62);backdrop-filter:blur(18px) saturate(1.5);-webkit-backdrop-filter:blur(18px) saturate(1.5);border:1px solid rgba(255,255,255,.12)}
+.btn{height:44px;padding:0 18px;border-radius:14px;background:var(--tx);color:#06121A;font-weight:650;font-size:14px;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
+.btn.sec{background:var(--s2);color:var(--tx)}
+.sh{font-size:20px;font-weight:700;letter-spacing:-.015em;margin:26px 2px 0}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ---------- carte ---------- */
+#v-map{overflow:hidden}
+#map{position:absolute;inset:0;background:#0b1820}
+.leaflet-container{background:#0b1820;font-family:var(--f)}
+.leaflet-control-attribution{background:rgba(6,18,26,.6)!important;color:#7b8f9b!important;font-size:9px!important;border-radius:8px 0 0 0}
+.leaflet-control-attribution a{color:#9fb3bf!important}
+.top{position:absolute;z-index:500;left:12px;right:12px;top:calc(var(--st) + 10px);display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.top>*{pointer-events:auto}
+.status{align-self:flex-start;display:flex;align-items:center;gap:9px;height:36px;padding:0 14px 0 12px;border-radius:99px;font-size:13px;font-weight:600;max-width:100%}
+.status .dot{width:9px;height:9px;border-radius:50%;background:#2BB6D6;box-shadow:0 0 0 4px rgba(43,182,214,.25);flex:0 0 auto}
+.status .dot.off{background:var(--tx3);box-shadow:none}
+.status span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.times{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.times::-webkit-scrollbar{display:none}
+.times button{flex:0 0 auto;height:32px;padding:0 12px;border-radius:99px;font-size:12.5px;font-weight:600;color:var(--tx2)}
+.times button.on{background:var(--tx);color:#06121A;border-color:var(--tx)}
+.fabs{position:absolute;z-index:500;right:12px;top:calc(var(--st) + 100px);display:flex;flex-direction:column;gap:8px}
+.fabs button{width:44px;height:44px;border-radius:14px;display:grid;place-items:center}
+.fabs svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.fabs button.on{color:var(--aq)}
+.lay{position:absolute;z-index:600;right:64px;top:calc(var(--st) + 200px);border-radius:16px;padding:6px;display:none;min-width:170px}
+.lay.on{display:block}
+.lay label{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:9px 10px;font-size:14px;font-weight:550}
+.lay input{accent-color:var(--aq);width:18px;height:18px}
+.scale{position:absolute;z-index:500;left:12px;bottom:calc(var(--sheetH,150px) + 18px);border-radius:12px;padding:7px 10px;font-size:10.5px;color:var(--tx2);display:none}
+.scale .bar{display:flex;height:6px;border-radius:6px;overflow:hidden;margin:4px 0 3px;width:150px}
+.scale .bar i{flex:1}
+.scale .lbl{display:flex;justify-content:space-between;width:150px}
+.msheet{position:absolute;z-index:500;left:10px;right:10px;bottom:10px;border-radius:24px;padding:14px 16px 16px}
+.msheet .k{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:12px}
+.msheet .k b{display:block;font-size:19px;font-weight:700;letter-spacing:-.02em;line-height:1.15}
+.msheet .k span{font-size:10.5px;color:var(--tx2)}
+.reco{display:flex;align-items:center;gap:12px;margin-top:12px;padding:11px 12px;border-radius:16px;background:rgba(111,224,216,.08);border:1px solid rgba(111,224,216,.22);width:100%;text-align:left}
+.reco b{font-size:14.5px}
+.reco small{display:block;color:var(--tx2);font-size:12px}
+/* marqueurs */
+.wnd,.cur,.spot,.me,.reg{background:none;border:0}
+.wnd svg,.cur svg{overflow:visible;display:block}
+.spot div{width:26px;height:26px;border-radius:9px;display:grid;place-items:center;border:2px solid #06121A;box-shadow:0 2px 8px rgba(0,0,0,.45)}
+.spot svg{width:15px;height:15px;fill:none;stroke:#06121A;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.spot.terre div{width:14px;height:14px;border-radius:50%;background:var(--sand);border:2.5px solid #06121A}
+.spot.port div{background:#fff}
+.tip{background:rgba(6,18,26,.82)!important;color:#F2F5F7!important;border:1px solid rgba(255,255,255,.12)!important;border-radius:8px!important;box-shadow:none!important;font-size:11.5px!important;font-weight:600!important;padding:2px 7px!important}
+.tip::before{display:none}
+.nolab .tip{display:none}
+.me div{width:18px;height:18px;border-radius:50%;background:#2BB6D6;border:3px solid #fff;box-shadow:0 0 0 0 rgba(43,182,214,.6);animation:pulse 2s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(43,182,214,.55)}100%{box-shadow:0 0 0 22px rgba(43,182,214,0)}}
+.reg div{padding:7px 12px;border-radius:99px;background:var(--tx);color:#06121A;font-weight:700;font-size:12.5px;white-space:nowrap;box-shadow:0 6px 20px rgba(0,0,0,.4);transform:translate(-50%,-170%);display:inline-block}
+.leaflet-popup-content-wrapper{background:#0F212C;color:var(--tx);border-radius:18px;border:1px solid var(--ln);box-shadow:0 12px 40px rgba(0,0,0,.5)}
+.leaflet-popup-tip{background:#0F212C}
+.leaflet-popup-content{margin:14px 16px;font-size:13.5px;line-height:1.45;min-width:220px}
+.leaflet-container a.leaflet-popup-close-button{color:var(--tx2)}
+
+/* ---------- météo ---------- */
+.now{display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:center}
+.bignum{font-size:56px;font-weight:750;letter-spacing:-.04em;line-height:.95}
+.kv{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--ln);border-radius:14px;overflow:hidden;margin-top:16px}
+.kv div{background:var(--bg2);padding:10px 12px}
+.kv b{display:block;font-size:17px;font-weight:700}
+.kv span{font-size:11px;color:var(--tx2)}
+.rk{display:grid;grid-template-columns:28px 1fr auto;gap:12px;align-items:center;padding:13px 0;border-top:1px solid var(--ln)}
+.rk:first-of-type{border-top:0}
+.rk .n{width:28px;height:28px;border-radius:9px;display:grid;place-items:center;font-weight:750;font-size:13px;color:#06121A}
+.rk b{font-size:15px;font-weight:650}
+.rk small{display:block;color:var(--tx2);font-size:12px;margin-top:1px}
+.sbar{width:54px;height:6px;border-radius:6px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:6px}
+.sbar i{display:block;height:100%;border-radius:6px}
+.day{display:grid;grid-template-columns:62px 34px 1fr auto;gap:10px;align-items:center;padding:12px 0;border-top:1px solid var(--ln)}
+.day:first-of-type{border-top:0}
+.alert{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:14px;margin-top:12px;font-size:13.5px}
+#chart{width:100%;height:150px;display:block;margin-top:10px}
+.src{font-size:11.5px;color:var(--tx3);margin-top:18px;text-align:center}
+
+/* ---------- voyage ---------- */
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--s1);border:1px solid var(--ln);border-radius:12px;padding:3px;margin-top:14px}
+.seg button{height:34px;border-radius:9px;font-size:13.5px;font-weight:600;color:var(--tx2)}
+.seg button.on{background:var(--s2);color:var(--tx)}
+.tli{display:grid;grid-template-columns:48px 1fr;gap:10px;position:relative;margin-top:12px}
+.tld{text-align:center;padding-top:8px}
+.tld b{display:block;font-size:23px;font-weight:750;letter-spacing:-.03em;line-height:1}
+.tld span{font-size:10.5px;color:var(--tx2);text-transform:uppercase;letter-spacing:.08em}
+.tli .card{margin:0;padding:15px 16px}
+.tli.now .card{border-color:rgba(111,224,216,.5);background:rgba(111,224,216,.06)}
+.tli h3{font-size:16px;font-weight:650;margin:0}
+.note{width:100%;margin-top:10px;background:rgba(255,255,255,.03);border:1px solid var(--ln);border-radius:12px;padding:9px 11px;font-size:13px;resize:none;min-height:38px}
+.ck label{display:flex;gap:14px;align-items:center;padding:14px 0;border-top:1px solid var(--ln);font-size:14.5px;cursor:pointer}
+.ck label:first-child{border-top:0}
+.ck input{appearance:none;-webkit-appearance:none;width:22px;height:22px;border-radius:50%;border:1.5px solid var(--tx3);flex:0 0 auto;display:grid;place-items:center;margin:0}
+.ck input:checked{background:var(--aq);border-color:var(--aq)}
+.ck input:checked::after{content:"";width:6px;height:10px;border:solid #06121A;border-width:0 2px 2px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.ck input:checked+span{color:var(--tx3);text-decoration:line-through}
+
+/* ---------- souvenirs ---------- */
+.hero{position:relative;height:230px;border-radius:24px;overflow:hidden;margin-top:12px}
+.hero img{width:100%;height:100%;object-fit:cover;object-position:46% 74%}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 40%,rgba(6,18,26,.85))}
+.hero div{position:absolute;z-index:1;left:16px;bottom:14px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.mem{background:var(--s1);border:1px solid var(--ln);border-radius:18px;overflow:hidden}
+.mem img{width:100%;aspect-ratio:1;object-fit:cover;display:block}
+.mem div{padding:10px 12px 12px;font-size:13px}
+.mem.txt{background:linear-gradient(160deg,rgba(111,224,216,.10),rgba(233,216,180,.06))}
+.fab{position:fixed;z-index:700;right:18px;bottom:calc(var(--tab) + var(--sb) + 16px);width:56px;height:56px;border-radius:50%;background:var(--sand);color:#06121A;font-size:28px;display:none;place-items:center;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+.fab.on{display:grid}
+.ov{position:fixed;inset:0;z-index:900;background:rgba(0,0,0,.55);display:none;align-items:flex-end;justify-content:center}
+.ov.on{display:flex}
+.sheet{width:100%;max-width:600px;background:#0F212C;border-radius:26px 26px 0 0;padding:12px 18px calc(22px + var(--sb));border-top:1px solid var(--ln)}
+.fld{width:100%;background:rgba(255,255,255,.05);border:1px solid var(--ln);border-radius:14px;padding:12px 14px;margin-top:10px}
+.pick{display:flex;align-items:center;justify-content:center;height:120px;border:1.5px dashed rgba(255,255,255,.2);border-radius:16px;margin-top:10px;color:var(--tx2);cursor:pointer;overflow:hidden;position:relative}
+.pick img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+
+/* ---------- onglets ---------- */
+.tabs{position:fixed;z-index:800;left:0;right:0;bottom:0;height:calc(var(--tab) + var(--sb));padding-bottom:var(--sb);background:rgba(6,18,26,.86);backdrop-filter:blur(22px) saturate(1.6);-webkit-backdrop-filter:blur(22px) saturate(1.6);border-top:1px solid var(--ln)}
+.tabs div{max-width:600px;margin:0 auto;height:var(--tab);display:grid;grid-template-columns:repeat(4,1fr)}
+.tabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:10.5px;font-weight:550;color:var(--tx3)}
+.tabs button.on{color:var(--tx)}
+.tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.tabs button.on svg{stroke:var(--aq)}
+</style>
+</head>
+<body>
+
+<!-- ================= CARTE ================= -->
+<section class="view on" id="v-map">
+  <div id="map"></div>
+  <div class="top">
+    <div class="status glass" id="status"><i class="dot off" id="gdot"></i><span id="gtxt">Localisation…</span></div>
+    <div class="times" id="times"></div>
+  </div>
+  <div class="fabs">
+    <button class="glass" id="bMe" aria-label="Me localiser"><svg viewBox="0 0 24 24"><path d="M12 2.5 20 21l-8-4-8 4z" transform="rotate(45 12 12)"/></svg></button>
+    <button class="glass" id="bReg" aria-label="Saint-Martin et Saint-Barth"><svg viewBox="0 0 24 24"><path d="M3 18c3 0 3-2 6-2s3 2 6 2 3-2 6-2"/><path d="M6 14 12 3l6 11z"/><path d="M12 3v11"/></svg></button>
+    <button class="glass" id="bLay" aria-label="Calques"><svg viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></svg></button>
+  </div>
+  <div class="lay glass" id="lay">
+    <label>Vent <input type="checkbox" data-l="wind"></label>
+    <label>Courants <input type="checkbox" data-l="cur"></label>
+    <label>Mouillages <input type="checkbox" data-l="spots"></label>
+    <label>Notre trace <input type="checkbox" data-l="trk"></label>
+  </div>
+  <div class="scale glass" id="scale">
+    <div>Vent (nœuds)</div>
+    <div class="bar"><i style="background:#57C7E3"></i><i style="background:#5FD39A"></i><i style="background:#F2D24B"></i><i style="background:#F59E4B"></i><i style="background:#FF6B6B"></i><i style="background:#C86BFA"></i></div>
+    <div class="lbl"><span>0</span><span>10</span><span>15</span><span>20</span><span>25</span><span>30+</span></div>
+  </div>
+  <div class="msheet glass" id="msheet"></div>
+</section>
+
+<!-- ================= MÉTÉO ================= -->
+<section class="view" id="v-wx"><div class="wrap" id="wx"></div></section>
+
+<!-- ================= VOYAGE ================= -->
+<section class="view" id="v-trip"><div class="wrap">
+  <div class="row"><h1 class="lt">Voyage</h1><span class="pill" id="tripState"></span></div>
+  <div class="seg"><button class="on" data-s="iti">Itinéraire</button><button data-s="ck">Checklist</button></div>
+  <div id="s-iti"></div>
+  <div id="s-ck" hidden>
+    <div class="card row" style="justify-content:flex-start;gap:16px">
+      <svg viewBox="0 0 44 44" style="width:50px;height:50px;flex:0 0 auto"><circle cx="22" cy="22" r="18" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="4"/><circle id="ckRing" cx="22" cy="22" r="18" fill="none" stroke="#6FE0D8" stroke-width="4" stroke-linecap="round" stroke-dasharray="113" stroke-dashoffset="113" transform="rotate(-90 22 22)"/></svg>
+      <div><div style="font-weight:700;font-size:17px" id="ckTxt"></div><div class="t2" style="font-size:13px">avant de larguer les amarres</div></div>
+    </div>
+    <div class="card ck" id="ckList" style="padding:4px 18px"></div>
+  </div>
+</div></section>
+
+<!-- ================= SOUVENIRS ================= -->
+<section class="view" id="v-souv"><div class="wrap">
+  <h1 class="lt">Souvenirs</h1>
+  <div class="hero"><img src="famille.jpg" alt=""><div><div class="cap" style="color:#E9D8B4">21 – 31 décembre 2026</div><div style="font-size:24px;font-weight:750;letter-spacing:-.02em">Saint-Barth en famille</div><div class="t2" id="souvCount" style="font-size:13px"></div></div></div>
+  <div class="grid" id="souvList"></div>
+</div></section>
+<button class="fab" id="fab" aria-label="Ajouter un souvenir">+</button>
+<div class="ov" id="ov"><div class="sheet">
+  <div style="width:38px;height:5px;border-radius:5px;background:rgba(255,255,255,.2);margin:0 auto 14px"></div>
+  <div class="row"><b style="font-size:19px">Nouveau souvenir</b><button class="t2" id="ovClose">Annuler</button></div>
+  <select class="fld" id="sJour"></select>
+  <label class="pick" id="pick"><span>Ajouter une photo</span><input type="file" id="sFile" accept="image/*" hidden></label>
+  <textarea class="fld" id="sTxt" rows="3" placeholder="Un moment, une phrase, une anecdote…" style="resize:none"></textarea>
+  <div class="c-bad" id="sMsg" style="font-size:12.5px;min-height:16px;margin-top:6px"></div>
+  <button class="btn" id="sAdd" style="width:100%;margin-top:4px">Enregistrer</button>
+</div></div>
+
+<nav class="tabs"><div>
+  <button class="on" data-v="map"><svg viewBox="0 0 24 24"><path d="M9 4 3 6.5v13.5L9 17.5l6 2.5 6-2.5V4l-6 2.5L9 4z"/><path d="M9 4v13.5M15 6.5V20"/></svg>Carte</button>
+  <button data-v="wx"><svg viewBox="0 0 24 24"><path d="M3 8h11a3 3 0 1 0-3-3"/><path d="M3 12h16a3 3 0 1 1-3 3"/><path d="M3 16h7"/></svg>Météo</button>
+  <button data-v="trip"><svg viewBox="0 0 24 24"><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M8.5 18H15a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h6.5"/></svg>Voyage</button>
+  <button data-v="souv"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Souvenirs</button>
+</div></nav>
+
+<script src="leaflet.js"></script>
+<script>
+"use strict";
+/* ================= utilitaires ================= */
+const K='sbapp1';
+const load=(k,d)=>{try{const v=localStorage.getItem(K+':'+k);return v?JSON.parse(v):d}catch(e){return d}};
+const save=(k,v)=>{try{localStorage.setItem(K+':'+k,JSON.stringify(v));return true}catch(e){return false}};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+const nf=(v,d=1)=>(v==null||!isFinite(v))?'–':v.toFixed(d).replace('.',',');
+const R2D=180/Math.PI,D2R=Math.PI/180;
+const CARD=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSO','SO','OSO','O','ONO','NO','NNO'];
+const cardinal=d=>CARD[Math.round(((d%360)+360)%360/22.5)%16];
+const CARDL={N:'du nord',NNE:'du nord-nord-est',NE:'du nord-est',ENE:'d’est-nord-est',E:'d’est',ESE:'d’est-sud-est',SE:'du sud-est',SSE:'du sud-sud-est',S:'du sud',SSO:'du sud-sud-ouest',SO:'du sud-ouest',OSO:'d’ouest-sud-ouest',O:'d’ouest',ONO:'d’ouest-nord-ouest',NO:'du nord-ouest',NNO:'du nord-nord-ouest'};
+const angDiff=(a,b)=>{const d=Math.abs(((a-b)%360+540)%360-180);return d};
+function hav(a,b){const R=3440.065,dl=(b[0]-a[0])*D2R,dn=(b[1]-a[1])*D2R;const h=Math.sin(dl/2)**2+Math.cos(a[0]*D2R)*Math.cos(b[0]*D2R)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))} // milles
+const fmtH=h=>{const m=Math.round(h*60/5)*5;return Math.floor(m/60)+' h '+String(m%60).padStart(2,'0')};
+const TZ=-4*3600e3; // heure des Antilles (AST)
+const ast=t=>new Date(t+TZ); // lire avec getUTC*
+const hhmm=t=>{const d=ast(t);return String(d.getUTCHours()).padStart(2,'0')+':'+String(d.getUTCMinutes()).padStart(2,'0')};
+const dayKey=t=>{const d=ast(t);return d.getUTCFullYear()*1e4+(d.getUTCMonth()+1)*100+d.getUTCDate()};
+const JOURSEM=['dim.','lun.','mar.','mer.','jeu.','ven.','sam.'];
+const dayLbl=t=>{const d=ast(t),now=ast(Date.now());const dk=dayKey(t),nk=dayKey(Date.now()),tk=dayKey(Date.now()+864e5);return dk===nk?'Aujourd’hui':dk===tk?'Demain':JOURSEM[d.getUTCDay()]+' '+d.getUTCDate()};
+function windCol(k){return k<10?'#57C7E3':k<15?'#5FD39A':k<20?'#F2D24B':k<25?'#F59E4B':k<30?'#FF6B6B':'#C86BFA'}
+
+/* ================= données fixes ================= */
+const REGION=L.latLngBounds([17.78,-63.24],[18.24,-62.66]);
+// ouverture = direction vers la mer depuis le mouillage ; hw = demi-ouverture ; f = protection naturelle (récif, lagon)
+const SPOTS=[
+{id:'marigot',nom:'Marigot',ile:'Saint-Martin',kind:'port',lat:18.0735,lon:-63.0905,open:330,hw:55,f:.9,type:'Port · marina Fort Louis',note:'Départ et retour. Formalités, avitaillement, marché le mercredi et le samedi matin.'},
+{id:'simpson',nom:'Simpson Bay',ile:'Sint Maarten',kind:'port',lat:18.0315,lon:-63.0925,open:190,hw:40,f:.5,type:'Marinas · lagon',note:'Grand lagon abrité côté hollandais, accessible aux horaires d’ouverture du pont. Chantiers et shipchandlers.'},
+{id:'grandcase',nom:'Grand Case',ile:'Saint-Martin',kind:'mouillage',lat:18.1045,lon:-63.0605,open:310,hw:60,f:1,type:'Mouillage sur sable',note:'Grande baie abritée des alizés. Dîner à terre, la rue des restaurants et les « lolos » de grillades.'},
+{id:'marcel',nom:'Anse Marcel',ile:'Saint-Martin',kind:'mouillage',lat:18.1238,lon:-63.0372,open:5,hw:30,f:.8,type:'Baie fermée',note:'Petite baie très protégée, eau calme pour les nuits tranquilles. Entrée étroite à aborder de jour.'},
+{id:'pinel',nom:'Îlet Pinel',ile:'Saint-Martin',kind:'mouillage',lat:18.1052,lon:-63.0172,open:45,hw:55,f:.55,type:'Mouillage · snorkeling',note:'Derrière le récif, plage et snorkeling faciles. Fond peu profond : approcher doucement.'},
+{id:'tintamarre',nom:'Tintamarre',ile:'Île inhabitée',kind:'mouillage',lat:18.1188,lon:-62.9872,open:265,hw:70,f:1,type:'Mouillage de jour',note:'Île sauvage, eau turquoise, tortues fréquentes. Aucune infrastructure. Plutôt une escale de jour.'},
+{id:'fourchue',nom:'Île Fourchue',ile:'Saint-Barthélemy',kind:'mouillage',lat:17.9555,lon:-62.9065,open:220,hw:50,f:1,type:'Bouées de la réserve',note:'Baie en fer à cheval dans la réserve naturelle, bouées obligatoires. Calme absolu le soir.'},
+{id:'colombier',nom:'Anse de Colombier',ile:'Saint-Barthélemy',kind:'mouillage',lat:17.9236,lon:-62.8738,open:290,hw:55,f:1,type:'Bouées de la réserve',note:'La plus belle baie de l’île, accessible seulement par la mer ou un sentier. Tortues sous le bateau.'},
+{id:'flamands',nom:'Anse des Flamands',ile:'Saint-Barthélemy',kind:'mouillage',lat:17.9222,lon:-62.8588,open:0,hw:70,f:1,type:'Mouillage sur sable',note:'Longue plage de sable blanc sur la côte nord. À éviter avec une houle de nord.'},
+{id:'corossol',nom:'Corossol',ile:'Saint-Barthélemy',kind:'mouillage',lat:17.9086,lon:-62.8590,open:280,hw:60,f:1,type:'Mouillage · village',note:'Village de pêcheurs traditionnel, paniers en paille de latanier.'},
+{id:'gustavia',nom:'Gustavia',ile:'Saint-Barthélemy',kind:'port',lat:17.8985,lon:-62.8552,open:300,hw:60,f:.85,type:'Port · bouées',note:'Formalités, ravitaillement, restaurants. Bouées très demandées à Noël : arriver tôt.'},
+{id:'gouverneur',nom:'Anse du Gouverneur',ile:'Saint-Barthélemy',kind:'mouillage',lat:17.8772,lon:-62.8338,open:180,hw:60,f:1,type:'Mouillage sur sable',note:'Plage sauvage au pied des falaises, côte sud abritée des alizés. Superbe au coucher du soleil.'},
+{id:'saline',nom:'Grande Saline',ile:'Saint-Barthélemy',kind:'mouillage',lat:17.8838,lon:-62.8215,open:170,hw:60,f:1,type:'Mouillage de jour',note:'Plage naturelle et dunes. Escale de jour par mer calme.'},
+{id:'shell',nom:'Shell Beach',ile:'Saint-Barthélemy',kind:'terre',lat:17.8928,lon:-62.8488,type:'Plage',note:'Plage de coquillages à 10 minutes à pied de Gustavia. Baignade et coucher de soleil.'},
+{id:'stjean',nom:'Saint-Jean',ile:'Saint-Barthélemy',kind:'terre',lat:17.9042,lon:-62.8398,type:'Plage · à terre',note:'Plage emblématique au bout de la piste de l’aéroport. Accès en taxi depuis Gustavia.'}
+];
+const S=Object.fromEntries(SPOTS.map(s=>[s.id,s]));
+const ANCH=SPOTS.filter(s=>s.kind!=='terre');
+const JOURS=[
+{from:'marigot',to:'grandcase',titre:'Embarquement',detail:'Prise en main du bateau et avitaillement à Marigot, puis courte navigation jusqu’à Grand Case.'},
+{from:'grandcase',to:'pinel',titre:'Îlet Pinel',detail:'On contourne la pointe nord de Saint-Martin. Après-midi plage et snorkeling facile.'},
+{from:'pinel',via:['tintamarre'],to:'fourchue',titre:'Tintamarre, puis cap au sud',detail:'Tortues à Tintamarre le matin, puis traversée vers Saint-Barth et nuit à l’Île Fourchue.'},
+{from:'fourchue',to:'gustavia',titre:'Réveillon à Gustavia',detail:'Arrivée tôt pour prendre une bouée. Balade sur le port et dîner du réveillon à terre.'},
+{from:'gustavia',to:'colombier',titre:'Noël à Colombier',detail:'Courte navigation vers la plus belle baie de l’île. Journée tranquille.'},
+{from:'colombier',to:'flamands',titre:'Côte nord',detail:'Plage des Flamands. Si une houle de nord est annoncée, l’app proposera mieux.'},
+{from:'flamands',to:'gouverneur',titre:'Côte sud',detail:'On passe la pointe ouest pour l’Anse du Gouverneur, abritée des alizés.'},
+{from:'gouverneur',via:['saline'],to:'gustavia',titre:'Saline, puis Gustavia',detail:'Matinée à Grande Saline si la mer est calme, ravitaillement à Gustavia.'},
+{from:'gustavia',via:['tintamarre'],to:'marcel',titre:'Remontée vers Saint-Martin',detail:'La plus longue navigation : départ tôt. Escale à Tintamarre si la mer le permet.'},
+{from:'marcel',to:'grandcase',titre:'Dernière soirée',detail:'Dernière navigation courte et dernière soirée à Grand Case.'},
+{from:'grandcase',to:'marigot',titre:'Retour et débarquement',detail:'Retour à Marigot et rendu du bateau.'}
+];
+const T0=Date.UTC(2026,11,21,4); // 21 déc. 00:00 AST
+const tripIdx=t=>Math.floor((t-T0)/864e5);
+const legPts=j=>[j.from,...(j.via||[]),j.to].map(id=>S[id]);
+const legNm=j=>{const p=legPts(j);let d=0;for(let i=1;i<p.length;i++)d+=hav([p[i-1].lat,p[i-1].lon],[p[i].lat,p[i].lon]);return d*1.15};
+
+/* ================= navigation ================= */
+let current='map';
+function go(v){current=v;document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
+  document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+  $('fab').classList.toggle('on',v==='souv');
+  if(v==='map')setTimeout(()=>map.invalidateSize(),50);
+  if(v==='wx')renderWx();
+}
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(b.dataset.v)});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)go(b.dataset.go)});
+
+/* ================= carte ================= */
+const map=L.map('map',{zoomControl:false,worldCopyJump:true,minZoom:2,attributionControl:true,preferCanvas:false}).setView([17.98,-62.95],10);
+L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{subdomains:'abcd',maxZoom:19,attribution:'© OpenStreetMap · © CARTO · météo Open-Meteo'}).addTo(map);
+const LAY=Object.assign({wind:true,cur:true,spots:true,trk:true},load('layers',{}));
+const gWind=L.layerGroup(),gCur=L.layerGroup(),gSpots=L.layerGroup(),gTrk=L.layerGroup(),gMe=L.layerGroup().addTo(map),gReg=L.layerGroup().addTo(map);
+document.querySelectorAll('#lay input').forEach(i=>{i.checked=!!LAY[i.dataset.l];i.onchange=()=>{LAY[i.dataset.l]=i.checked;save('layers',LAY);applyLayers()}});
+$('bLay').onclick=()=>$('lay').classList.toggle('on');
+map.on('click',()=>$('lay').classList.remove('on'));
+function regionVisible(){return map.getZoom()>=9&&map.getBounds().intersects(REGION)}
+function applyLayers(){
+  const rv=regionVisible();
+  [[gWind,'wind'],[gCur,'cur'],[gSpots,'spots']].forEach(([g,k])=>{const want=rv&&LAY[k];if(want&&!map.hasLayer(g))g.addTo(map);if(!want&&map.hasLayer(g))map.removeLayer(g)});
+  if(LAY.trk&&!map.hasLayer(gTrk))gTrk.addTo(map);if(!LAY.trk&&map.hasLayer(gTrk))map.removeLayer(gTrk);
+  $('scale').style.display=rv&&LAY.wind&&WX?'block':'none';
+  map.getContainer().classList.toggle('nolab',map.getZoom()<12);
+  gReg.clearLayers();
+  if(!rv&&WX){const w=windAt(17.98,-62.95,selIdx());if(w)L.marker([17.98,-62.95],{icon:L.divIcon({className:'reg',html:`<div>⛵ Saint-Barth · ${Math.round(w.kn)} nds ${cardinal(w.dir)}</div>`,iconSize:[0,0]})}).on('click',()=>flyRegion()).addTo(gReg)}
+}
+map.on('zoomend moveend',()=>{applyLayers();drawWind()});
+function flyRegion(){map.flyToBounds(REGION.pad(-0.12),{duration:1.2})}
+$('bReg').onclick=flyRegion;
+
+/* ================= position & trace ================= */
+let trk=load('trk',[]); // [lat,lon,t,kn]
+let me=null,meAcc=null,lastFix=null,follow=true;
+function segments(pts){const segs=[];let cur=[];for(let i=0;i<pts.length;i++){const p=pts[i],q=pts[i-1];
+  if(q){const d=hav(q,p),dt=Math.max((p[2]-q[2])/36e5,1e-6);if(d>200||(d>25&&d/dt>25)){if(cur.length)segs.push(cur);cur=[]}}cur.push(p)}if(cur.length)segs.push(cur);return segs}
+function distOf(pts){let d=0;segments(pts).forEach(s=>{for(let i=1;i<s.length;i++)d+=hav(s[i-1],s[i])});return d}
+function addFix(pos){
+  const c=pos.coords,t=pos.timestamp||Date.now();if(c.accuracy>150)return;
+  const p=[+c.latitude.toFixed(5),+c.longitude.toFixed(5),t,c.speed!=null&&c.speed>=0?+(c.speed*1.9438).toFixed(1):null];
+  const l=trk[trk.length-1];
+  if(!l||hav(l,p)>0.012||t-l[2]>15*60e3){trk.push(p);if(trk.length>20000)trk=trk.slice(-20000);save('trk',trk)}
+  lastFix={lat:p[0],lon:p[1],t,acc:c.accuracy,kn:p[3],head:c.heading};
+  drawMe();drawTrk();renderSheet();
+  if(follow){follow=false;map.setView([p[0],p[1]],REGION.contains([p[0],p[1]])?13:12,{animate:false})}
+}
+function geoErr(e){$('gdot').className='dot off';$('gtxt').textContent=e&&e.code===1?'Localisation refusée · Réglages › Safari › Position':'Position indisponible pour le moment';renderSheet()}
+function startGeo(){
+  if(!('geolocation' in navigator)){geoErr();return}
+  navigator.geolocation.getCurrentPosition(addFix,geoErr,{enableHighAccuracy:true,timeout:20000,maximumAge:0});
+  navigator.geolocation.watchPosition(addFix,()=>{},{enableHighAccuracy:true,maximumAge:5000});
+}
+$('bMe').onclick=()=>{if(lastFix)map.flyTo([lastFix.lat,lastFix.lon],Math.max(map.getZoom(),13),{duration:.8});else{follow=true;startGeo()}};
+function drawMe(){
+  gMe.clearLayers();if(!lastFix)return;
+  if(lastFix.acc>25)L.circle([lastFix.lat,lastFix.lon],{radius:lastFix.acc,color:'#2BB6D6',weight:1,fillOpacity:.08,opacity:.4}).addTo(gMe);
+  L.marker([lastFix.lat,lastFix.lon],{icon:L.divIcon({className:'me',html:'<div></div>',iconSize:[18,18]}),zIndexOffset:1000}).addTo(gMe);
+  const ago=Math.round((Date.now()-lastFix.t)/60e3);
+  const sp=speedNow();$('gdot').className='dot';$('gtxt').textContent=`Vous · ${sp?nf(sp)+' nds':'à l’arrêt'}${lastFix.acc?' · ±'+Math.round(lastFix.acc)+' m':''}${ago>2?' · il y a '+ago+' min':''}`;
+}
+function speedNow(){if(!lastFix)return null;if(lastFix.kn!=null)return lastFix.kn<0.3?0:Math.min(lastFix.kn,40);const n=trk.length;if(n<2)return null;const a=trk[n-2],b=trk[n-1];const dt=(b[2]-a[2])/36e5;const sec=dt*3600;if(sec<5||sec>180)return 0;const v=hav(a,b)/dt;return v>40?null:v}
+function drawTrk(){
+  gTrk.clearLayers();
+  segments(trk).forEach(s=>{if(s.length<2)return;
+    // tracés continus quand l’app était ouverte ; pointillés quand on relie deux ouvertures
+    const runs=[];let r=[s[0]];for(let i=1;i<s.length;i++){if(s[i][2]-s[i-1][2]>20*60e3){runs.push(r);r=[]}r.push(s[i])}runs.push(r);
+    const all=s.map(p=>[p[0],p[1]]);
+    L.polyline(all,{color:'#FF9F5A',weight:10,opacity:.14,lineCap:'round',lineJoin:'round',interactive:false}).addTo(gTrk);
+    for(let k=1;k<runs.length;k++){const a=runs[k-1][runs[k-1].length-1],b=runs[k][0];L.polyline([[a[0],a[1]],[b[0],b[1]]],{color:'#FF9F5A',weight:3,opacity:.85,dashArray:'2 8',lineCap:'round',interactive:false}).addTo(gTrk)}
+    runs.forEach(r=>{if(r.length>1)L.polyline(r.map(p=>[p[0],p[1]]),{color:'#FF9F5A',weight:3.5,opacity:.95,lineCap:'round',lineJoin:'round',interactive:false}).addTo(gTrk)});
+    L.circleMarker(all[0],{radius:4,color:'#FF9F5A',weight:2,fillColor:'#06121A',fillOpacity:1,interactive:false}).addTo(gTrk)});
+}
+function todayDist(){const k=dayKey(Date.now());return distOf(trk.filter(p=>dayKey(p[2])===k))}
+function tripDist(){return distOf(trk.filter(p=>p[2]>=T0&&p[2]<T0+11*864e5))}
+
+/* ================= météo (Open-Meteo) ================= */
+const WG=[];[17.84,17.96,18.08,18.20].forEach(la=>[-63.18,-63.06,-62.94,-62.82,-62.70].forEach(lo=>WG.push([la,lo])));
+const MG=[[18.14,-63.13],[18.16,-62.98],[18.08,-62.97],[18.00,-63.16],[18.00,-62.95],[17.95,-63.06],[18.03,-62.86],[17.94,-62.78],[17.86,-62.90],[17.82,-62.78],[17.98,-62.70],[18.10,-62.88]];
+const MPTS=[...MG,...ANCH.map(s=>[s.lat,s.lon])];
+let WX=load('wx',null);
+const REFRESH=30*60e3;
+function asArr(j){return Array.isArray(j)?j:[j]}
+function toKn(v,u){if(v==null)return null;u=(u||'').toLowerCase();return u.includes('km')?v/1.852:u.includes('m/s')?v*1.9438:u.includes('mph')?v*0.869:v}
+async function fetchWx(){
+  const q=pts=>'latitude='+pts.map(p=>p[0]).join(',')+'&longitude='+pts.map(p=>p[1]).join(',');
+  const wu=`https://api.open-meteo.com/v1/forecast?${q(WG)}&hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m&wind_speed_unit=kn&timezone=GMT&forecast_days=5`;
+  const mu=`https://marine-api.open-meteo.com/v1/marine?${q(MPTS)}&hourly=wave_height,wave_direction,wave_period,ocean_current_velocity,ocean_current_direction&timezone=GMT&forecast_days=5&cell_selection=sea`;
+  const [wr,mr]=await Promise.all([fetch(wu),fetch(mu)]);
+  if(!wr.ok)throw new Error('vent '+wr.status);
+  const wj=asArr(await wr.json());const mj=mr.ok?asArr(await mr.json()):null;
+  const time=wj[0].hourly.time.map(s=>Date.parse(s+'Z'));
+  const W=wj.map(r=>({s:r.hourly.wind_speed_10m,d:r.hourly.wind_direction_10m,g:r.hourly.wind_gusts_10m}));
+  let M=null,mtime=null;
+  if(mj){mtime=mj[0].hourly.time.map(s=>Date.parse(s+'Z'));const cu=mj[0].hourly_units?mj[0].hourly_units.ocean_current_velocity:'km/h';
+    M=mj.map(r=>({h:r.hourly.wave_height,d:r.hourly.wave_direction,p:r.hourly.wave_period,cv:(r.hourly.ocean_current_velocity||[]).map(v=>toKn(v,cu)),cd:r.hourly.ocean_current_direction}))}
+  return{at:Date.now(),time,W,M,mtime};
+}
+let wxErr=null,refreshing=false;
+async function refresh(force){
+  if(refreshing)return;if(!force&&WX&&Date.now()-WX.at<REFRESH-60e3)return;
+  refreshing=true;renderSheet();
+  try{WX=await fetchWx();wxErr=null;save('wx',WX)}catch(e){wxErr=navigator.onLine===false?'Hors ligne':'Météo indisponible'}
+  refreshing=false;drawWx();renderSheet();renderTimes();applyLayers();renderTrip();if(current==='wx')renderWx();
+}
+setInterval(()=>refresh(),60e3); // vérifie chaque minute, recharge toutes les 30 min
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
+window.addEventListener('online',()=>refresh(true));
+
+// accès aux données
+function idxAt(t){if(!WX)return-1;const a=WX.time;let i=Math.round((t-a[0])/36e5);return Math.max(0,Math.min(a.length-1,i))}
+function midxAt(t){if(!WX||!WX.mtime)return-1;const a=WX.mtime;let i=Math.round((t-a[0])/36e5);return Math.max(0,Math.min(a.length-1,i))}
+function windAt(lat,lon,i){ // interpolation vectorielle des 3 points les plus proches
+  if(!WX||i<0)return null;
+  const ds=WG.map((p,k)=>({k,d:Math.hypot(p[0]-lat,(p[1]-lon)*0.95)})).sort((a,b)=>a.d-b.d).slice(0,3);
+  let u=0,v=0,g=0,ws=0,sp=0;
+  ds.forEach(({k,d})=>{const w=1/Math.max(d,0.01)**2,s=WX.W[k].s[i],dir=WX.W[k].d[i],gu=WX.W[k].g[i];if(s==null)return;u+=w*s*Math.sin(dir*D2R);v+=w*s*Math.cos(dir*D2R);g+=w*gu;sp+=w*s;ws+=w});
+  if(!ws)return null;return{kn:sp/ws,dir:(Math.atan2(u,v)*R2D+360)%360,gust:g/ws};
+}
+function seaAt(lat,lon,j){ // houle & courant du point marin le plus proche ayant des données
+  if(!WX||!WX.M||j<0)return null;
+  const order=MPTS.map((p,k)=>({k,d:Math.hypot(p[0]-lat,p[1]-lon)})).sort((a,b)=>a.d-b.d);
+  for(const {k} of order){const m=WX.M[k];if(m&&m.h&&m.h[j]!=null)return{h:m.h[j],d:m.d[j],p:m.p?m.p[j]:null,cv:m.cv?m.cv[j]:null,cd:m.cd?m.cd[j]:null}}
+  return null;
+}
+function seaAtSpot(sp,j){const k=MG.length+ANCH.indexOf(sp);const m=WX&&WX.M&&WX.M[k];if(m&&m.h&&m.h[j]!=null)return{h:m.h[j],d:m.d[j],p:m.p?m.p[j]:null};return seaAt(sp.lat,sp.lon,j)}
+
+/* ================= intelligence : confort et navigation ================= */
+function expo(open,hw,from){const d=angDiff(open,from);return d<=hw?1:d>=hw+60?0:1-(d-hw)/60}
+function comfortAt(sp,t){
+  const i=idxAt(t),j=midxAt(t);const w=windAt(sp.lat,sp.lon,i);if(!w)return null;const s=seaAtSpot(sp,j);
+  const ew=expo(sp.open,sp.hw,w.dir)*sp.f,es=s?expo(sp.open,sp.hw+10,s.d)*sp.f:0,hgt=s?s.h:0;
+  let sc=100-Math.max(0,ew*w.kn-5)*5.5-Math.max(0,es*hgt-.25)*75-Math.max(0,w.gust-24)*2.5;
+  return{sc:Math.max(0,Math.min(100,sc)),w,s,ew,es};
+}
+function comfortNight(sp,t0){ // nuit de 19 h à 7 h (AST) suivant t0
+  const d=ast(t0);const start=Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate(),19)-TZ;
+  let tot=0,n=0,worst=100,wmax=null,sea=null,ew=0,es=0;
+  for(let h=0;h<=12;h+=2){const c=comfortAt(sp,start+h*36e5);if(!c)continue;tot+=c.sc;n++;if(c.sc<worst)worst=c.sc;if(!wmax||c.w.gust>wmax.gust)wmax=c.w;if(c.s&&(!sea||c.s.h>sea.h))sea=c.s;ew=Math.max(ew,c.ew);es=Math.max(es,c.es)}
+  if(!n)return null;return{sc:.6*tot/n+.4*worst,w:wmax,s:sea,ew,es};
+}
+const lvl=sc=>sc>=75?['ok','Très abrité']:sc>=55?['mid','Correct']:sc>=35?['warn','Rouleur']:['bad','À éviter'];
+function reason(c){const r=[];if(c.w)r.push(c.ew<.25?'abrité du vent '+CARDL[cardinal(c.w.dir)]:'vent '+CARDL[cardinal(c.w.dir)]+' qui rentre');if(c.s)r.push(c.es<.25?'houle masquée':'houle '+nf(c.s.h)+' m qui rentre');return r.join(' · ')}
+function dayNav(t){ // journée 8 h – 17 h (AST)
+  const d=ast(t);const start=Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate(),8)-TZ;
+  const hrs=[];for(let h=0;h<=9;h++){const tt=start+h*36e5,w=windAt(17.98,-62.95,idxAt(tt)),s=seaAt(17.98,-62.95,midxAt(tt));if(w)hrs.push({t:tt,w,s})}
+  if(!hrs.length)return null;
+  const avg=hrs.reduce((a,b)=>a+b.w.kn,0)/hrs.length,gmax=Math.max(...hrs.map(x=>x.w.gust)),hmax=Math.max(0,...hrs.map(x=>x.s?x.s.h:0));
+  let best=null;for(let k=0;k+2<hrs.length;k++){const g=(hrs[k].w.gust+hrs[k+1].w.gust+hrs[k+2].w.gust)/3;if(!best||g<best.g)best={g,t:hrs[k].t}}
+  let u=0,v=0;hrs.forEach(x=>{u+=Math.sin(x.w.dir*D2R);v+=Math.cos(x.w.dir*D2R)});const dir=(Math.atan2(u,v)*R2D+360)%360;
+  const v_=gmax>27||hmax>2.8?['bad','On reste au mouillage']:gmax>22||hmax>2.2?['warn','Navigation sportive · un ris']:gmax>17?['mid','Bonne brise']:['ok','Belle journée de navigation'];
+  return{avg,gmax,hmax,dir,best,v:v_,hrs};
+}
+function rankNight(t,fromPt){
+  return ANCH.map(sp=>{const c=comfortNight(sp,t);if(!c)return null;const dist=fromPt?hav([fromPt.lat,fromPt.lon],[sp.lat,sp.lon])*1.15:0;const sc=c.sc-Math.max(0,dist-10)*1.6;return{sp,c,dist,sc}}).filter(Boolean).sort((a,b)=>b.sc-a.sc);
+}
+function refPoint(){if(lastFix&&REGION.contains([lastFix.lat,lastFix.lon]))return{lat:lastFix.lat,lon:lastFix.lon,nom:'votre position'};const ti=tripIdx(Date.now());if(ti>=0&&ti<11){const sp=S[JOURS[ti].to];return{lat:sp.lat,lon:sp.lon,nom:sp.nom}}return{lat:S.gustavia.lat,lon:S.gustavia.lon,nom:'Gustavia'}}
+
+/* ================= dessin météo sur la carte ================= */
+let selT=null;
+function selIdx(){return idxAt(selT||Date.now())}
+function renderTimes(){
+  const n=Date.now(),d=ast(n);const tm=Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()+1,0)-TZ;
+  const opts=[['Maintenant',null],['+3 h',n+3*36e5],['+6 h',n+6*36e5],['Demain 9 h',tm+9*36e5],['Demain 15 h',tm+15*36e5],['Après-demain',tm+(24+12)*36e5]];
+  $('times').innerHTML=WX?opts.map(([l,t])=>`<button class="glass${(selT===t||(t===null&&selT===null))?' on':''}" data-t="${t??''}">${l}</button>`).join(''):'';
+}
+$('times').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;selT=b.dataset.t?+b.dataset.t:null;renderTimes();drawWx();applyLayers();renderSheet()});
+function arrowSvg(kn,dir,gust){
+  const c=windCol(kn),rot=dir+180;
+  return `<svg width="54" height="54" viewBox="-27 -27 54 54"><g transform="rotate(${rot})"><path d="M-9.5 -8.5 L0 -25 L9.5 -8.5 A13 13 0 1 1 -9.5 -8.5Z" fill="${c}" stroke="#06121A" stroke-width="2" stroke-linejoin="round"/></g><text y="4.5" text-anchor="middle" font-size="12.5" font-weight="800" fill="#06121A" font-family="-apple-system,system-ui,sans-serif">${Math.round(kn)}</text></svg>`;
+}
+function curSvg(kn,dir){
+  const o=Math.min(1,.45+kn*.8),len=Math.min(3,1+Math.round(kn*3));
+  let ch='';for(let k=0;k<len;k++)ch+=`<path d="M-5 ${4-k*7} L0 ${-1-k*7} L5 ${4-k*7}" fill="none" stroke="#5AB8FF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" opacity="${o}"/>`;
+  return `<svg width="40" height="40" viewBox="-20 -20 40 40"><g transform="rotate(${dir})">${ch}</g><text x="11" y="15" font-size="9.5" font-weight="700" fill="#9FD3FF" font-style="italic" font-family="-apple-system,system-ui,sans-serif" stroke="#06121A" stroke-width="3" paint-order="stroke">${nf(kn)}</text></svg>`;
+}
+const ANCHOR='<svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><path d="M12 7v14M5 13a7 7 0 0 0 14 0M8 11h8"/></svg>';
+const PORT='<svg viewBox="0 0 24 24" style="stroke:#06121A"><path d="M4 17h16l-2 4H6z"/><path d="M12 3v11M12 4l6 8h-6"/></svg>';
+function drawWind(){gWind.clearLayers();const t=selT||Date.now(),i=idxAt(t);
+  if(WX){const sz=map.getSize(),step=sz.x<500?118:150,b=REGION.pad(.05);
+    const top=95,bot=sz.y-($('msheet').offsetHeight||150)-14;for(let y=top+step*.4;y<bot;y+=step)for(let x=step*.5;x<sz.x;x+=step){const ll=map.containerPointToLatLng([x,y]);if(!b.contains(ll))continue;
+      const w=windAt(ll.lat,ll.lng,i);if(!w)continue;
+      L.marker(ll,{icon:L.divIcon({className:'wnd',html:arrowSvg(w.kn,w.dir,w.gust),iconSize:[54,54]}),interactive:false,keyboard:false}).addTo(gWind)}}}
+function drawWx(){
+  gCur.clearLayers();gSpots.clearLayers();drawWind();
+  const t=selT||Date.now(),i=idxAt(t),j=midxAt(t);
+
+  if(WX&&WX.M)MG.forEach((p,k)=>{const m=WX.M[k];if(!m||!m.cv||m.cv[j]==null)return;
+    L.marker(p,{icon:L.divIcon({className:'cur',html:curSvg(m.cv[j],m.cd[j]),iconSize:[40,40]}),interactive:false,keyboard:false}).addTo(gCur)});
+  SPOTS.forEach(sp=>{
+    let html,cls='spot';
+    if(sp.kind==='terre'){cls+=' terre';html='<div></div>'}
+    else{const c=WX?comfortAt(sp,t):null;const col=c?{ok:'#5FD39A',mid:'#F2D24B',warn:'#F59E4B',bad:'#FF6B6B'}[lvl(c.sc)[0]]:'#E9D8B4';
+      if(sp.kind==='port'){cls+=' port';html=`<div style="background:${col}">${PORT}</div>`}else html=`<div style="background:${col}">${ANCHOR}</div>`}
+    L.marker([sp.lat,sp.lon],{icon:L.divIcon({className:cls,html,iconSize:sp.kind==='terre'?[14,14]:[26,26]})})
+     .bindTooltip(esc(sp.nom),{permanent:true,direction:'right',offset:[12,0],className:'tip'})
+     .bindPopup(()=>spotPopup(sp),{maxWidth:280}).addTo(gSpots)});
+}
+function spotPopup(sp){
+  let h=`<div class="cap">${esc(sp.ile)}</div><div style="font-size:18px;font-weight:750;margin:3px 0 1px">${esc(sp.nom)}</div><div class="t2" style="font-size:12.5px">${esc(sp.type)}</div>`;
+  if(sp.kind!=='terre'&&WX){const c=comfortNight(sp,selT||Date.now());if(c){const L_=lvl(c.sc);h+=`<div style="margin-top:10px"><span class="pill b-${L_[0]}"><i></i>Nuit : ${L_[1]} · ${Math.round(c.sc)}/100</span></div><div class="t2" style="font-size:12.5px;margin-top:6px">${esc(reason(c))}</div>`}}
+  if(lastFix){const d=hav([lastFix.lat,lastFix.lon],[sp.lat,sp.lon]);if(d<60)h+=`<div style="margin-top:8px;font-size:12.5px;color:#6FE0D8">${nf(d)} milles de vous · ≈ ${fmtH(d*1.15/6)} à 6 nds</div>`}
+  return h+`<p style="margin:10px 0 0">${esc(sp.note)}</p>`;
+}
+
+/* ================= panneau de la carte ================= */
+function renderSheet(){
+  const el=$('msheet');const rp=refPoint(),t=selT||Date.now();
+  const w=WX?windAt(rp.lat,rp.lon,idxAt(t)):null,s=WX?seaAt(rp.lat,rp.lon,midxAt(t)):null;
+  const when=selT?dayLbl(selT)+' '+hhmm(selT):'Maintenant';
+  const upd=WX?`${refreshing?'mise à jour…':'màj '+hhmm(WX.at).replace(':','h')}${wxErr?' · '+wxErr.toLowerCase():''}`:(refreshing?'chargement…':(wxErr||'en attente de réseau'));
+  let reco='';
+  if(WX){const tm=Date.now()+864e5,dn=dayNav(tm),r=rankNight(tm,rp)[0];
+    if(dn&&r){const L_=lvl(r.c.sc);reco=`<button class="reco" data-go="wx"><span class="pill b-${dn.v[0]}" style="flex:0 0 auto"><i></i>Demain</span><span style="flex:1;min-width:0"><b>${esc(dn.v[1])}</b><small>Nuit conseillée : ${esc(r.sp.nom)}</small></span><span class="t2">›</span></button>`}}
+  el.innerHTML=`<div class="row"><div class="cap" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(when)} · ${esc(rp.nom==='votre position'?'ici':rp.nom)}</div><div class="t3" style="font-size:11.5px;white-space:nowrap">${esc(upd)}</div></div>
+   <div class="k">
+     <div><b style="color:${w?windCol(w.kn):'inherit'}">${w?Math.round(w.kn):'–'}<small style="font-size:12px;color:var(--tx2)"> nds</small></b><span>vent ${w?cardinal(w.dir):''}</span></div>
+     <div><b style="color:${w?windCol(w.gust):'inherit'}">${w?Math.round(w.gust):'–'}</b><span>rafales</span></div>
+     <div><b>${s?nf(s.h):'–'}<small style="font-size:12px;color:var(--tx2)"> m</small></b><span>houle ${s&&s.d!=null?cardinal(s.d):''}</span></div>
+     <div><b>${lastFix?nf(todayDist()):'–'}</b><span>mi aujourd’hui</span></div>
+   </div>${reco}`;
+  document.documentElement.style.setProperty('--sheetH',el.offsetHeight+'px');
+}
+const dayVerdict=w=>w.gust>27?['bad','Rester au mouillage']:w.gust>22?['warn','Sportif']:w.gust>17?['mid','Bonne brise']:['ok','Maniable'];
+
+/* ================= onglet météo ================= */
+function compass(dir,size,col){const r=size/2-3;let s=`<svg viewBox="0 0 ${size} ${size}" width="${size}" height="${size}"><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="rgba(255,255,255,.03)" stroke="rgba(255,255,255,.14)"/>`;
+  for(let k=0;k<16;k++){const a=k*22.5*D2R,l=k%4===0?7:3;s+=`<line x1="${size/2+r*Math.sin(a)}" y1="${size/2-r*Math.cos(a)}" x2="${size/2+(r-l)*Math.sin(a)}" y2="${size/2-(r-l)*Math.cos(a)}" stroke="rgba(255,255,255,${k%4===0?.5:.2})" stroke-width="1.3"/>`}
+  s+=`<text x="${size/2}" y="15" text-anchor="middle" font-size="9" font-weight="700" fill="rgba(255,255,255,.5)">N</text>`;
+  const c=size/2;s+=`<g transform="rotate(${dir+180} ${c} ${c})"><line x1="${c}" y1="${c+r-12}" x2="${c}" y2="${c-r+16}" stroke="${col}" stroke-width="3.5" stroke-linecap="round"/><path d="M${c} ${c-r+8} L${c+8} ${c-r+22} L${c-8} ${c-r+22}Z" fill="${col}"/></g></svg>`;return s}
+function chart(hrs){
+  const W_=600,H_=150,pl=26,pb=22,pt=10;const mx=Math.max(25,...hrs.map(h=>h.g))*1.08;
+  const x=i=>pl+i*(W_-pl-6)/(hrs.length-1),y=v=>pt+(H_-pt-pb)*(1-v/mx);
+  let s=`<svg id="chart" viewBox="0 0 ${W_} ${H_}" preserveAspectRatio="none">`;
+  [10,20,30].filter(v=>v<mx).forEach(v=>{s+=`<line x1="${pl}" x2="${W_}" y1="${y(v)}" y2="${y(v)}" stroke="rgba(255,255,255,.07)"/><text x="2" y="${y(v)+4}" font-size="11" fill="#5F7381">${v}</text>`});
+  s+=`<path d="M${x(0)} ${y(hrs[0].g)} ${hrs.map((h,i)=>`L${x(i)} ${y(h.g)}`).join(' ')} L${x(hrs.length-1)} ${y(0)} L${x(0)} ${y(0)}Z" fill="rgba(245,158,75,.14)"/>`;
+  s+=`<path d="${hrs.map((h,i)=>(i?'L':'M')+x(i)+' '+y(h.g)).join(' ')}" fill="none" stroke="#F59E4B" stroke-width="1.5" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>`;
+  s+=`<path d="${hrs.map((h,i)=>(i?'L':'M')+x(i)+' '+y(h.k)).join(' ')}" fill="none" stroke="#6FE0D8" stroke-width="2.5" vector-effect="non-scaling-stroke"/>`;
+  hrs.forEach((h,i)=>{if(i%3===0){s+=`<text x="${x(i)}" y="${H_-5}" font-size="11" text-anchor="middle" fill="#5F7381">${hhmm(h.t).slice(0,2)}h</text>`}});
+  return s+'</svg>';
+}
+function renderWx(){
+  const el=$('wx');
+  if(!WX){el.innerHTML=`<h1 class="lt">Météo</h1><div class="card"><b>${refreshing?'Chargement des prévisions…':'Pas encore de données'}</b><p class="t2" style="margin:6px 0 0">${esc(wxErr||'L’app récupère vent, rafales, houle et courants dès qu’elle a du réseau, puis toutes les 30 minutes.')}</p></div>`;return}
+  const rp=refPoint(),n=Date.now(),i=idxAt(n),j=midxAt(n),w=windAt(rp.lat,rp.lon,i),s=seaAt(rp.lat,rp.lon,j);
+  const dv=dayVerdict(w);
+  let h=`<div class="row"><h1 class="lt">Météo</h1><span class="pill">Actualisé à ${hhmm(WX.at).replace(':','h')}</span></div>
+  <div class="t2" style="font-size:13px">Autour de ${esc(rp.nom)} · heure des Antilles · mise à jour automatique toutes les 30 min</div>
+  <div class="card"><div class="now">${compass(w.dir,112,windCol(w.kn))}<div><div class="cap">Maintenant</div><div class="bignum" style="color:${windCol(w.kn)}">${Math.round(w.kn)}<span style="font-size:17px;color:var(--tx2);font-weight:600;letter-spacing:0;margin-left:6px">nœuds</span></div><div style="font-size:15px;margin-top:4px">Vent ${CARDL[cardinal(w.dir)]}</div><div style="margin-top:8px"><span class="pill b-${dv[0]}"><i></i>${dv[1]}</span></div></div></div>
+   <div class="kv"><div><b>${Math.round(w.gust)} nds</b><span>rafales</span></div><div><b>${s?nf(s.h)+' m':'–'}</b><span>houle${s&&s.p?' · '+Math.round(s.p)+' s':''}</span></div><div><b>${s&&s.cv!=null?nf(s.cv):'–'} nd</b><span>courant ${s&&s.cd!=null?'→ '+cardinal(s.cd):''}</span></div></div></div>`;
+  // ce soir
+  const tonight=rankNight(n,rp).slice(0,3);
+  h+=`<div class="sh">Ce soir, où dormir</div><div class="card" style="padding:6px 18px">${tonight.map((r,k)=>rankRow(r,k)).join('')}</div>`;
+  // demain
+  const tm=n+864e5,dn=dayNav(tm),tmr=rankNight(tm,rp);const ti=tripIdx(tm);
+  if(dn){
+    h+=`<div class="sh">Demain</div><div class="card"><div class="row"><div><div class="cap">${esc(dayLbl(tm))} · en journée</div><div style="font-size:21px;font-weight:750;letter-spacing:-.02em;margin-top:4px">${esc(dn.v[1])}</div></div><span class="pill b-${dn.v[0]}"><i></i>${Math.round(dn.avg)}–${Math.round(dn.gmax)} nds</span></div>
+    <div class="kv"><div><b>${cardinal(dn.dir)}</b><span>direction</span></div><div><b>${nf(dn.hmax)} m</b><span>houle max</span></div><div><b>${hhmm(dn.best.t).slice(0,2)}h–${hhmm(dn.best.t+3*36e5).slice(0,2)}h</b><span>meilleur créneau</span></div></div>`;
+    if(ti>=0&&ti<11){const j_=JOURS[ti],dest=S[j_.to],rk=tmr.findIndex(r=>r.sp.id===dest.id),rd=tmr[rk];
+      if(rd){const L_=lvl(rd.c.sc);const ok=rd.c.sc>=55;h+=`<div class="alert ${ok?'b-ok':'b-warn'}"><span>${ok?'✓':'!'}</span><div style="color:var(--tx)"><b>Prévu : ${esc(j_.titre)} → ${esc(dest.nom)}</b><div class="t2" style="font-size:12.5px;margin-top:2px">${ok?L_[1]+' pour la nuit · '+esc(reason(rd.c)):'Peu protégé demain soir ('+esc(reason(rd.c))+'). Meilleure option : '+esc(tmr[0].sp.nom)+'.'}</div></div></div>`}}
+    h+=`<div class="cap" style="margin-top:16px">Meilleurs mouillages demain soir</div>${tmr.slice(0,3).map((r,k)=>rankRow(r,k)).join('')}</div>`;
+  }
+  // 24 h
+  const hrs=[];for(let k=0;k<25;k++){const t=n+k*36e5,ww=windAt(rp.lat,rp.lon,idxAt(t));if(ww)hrs.push({t,k:ww.kn,g:ww.gust,d:ww.dir})}
+  if(hrs.length>2)h+=`<div class="sh">Prochaines 24 heures</div><div class="card"><div class="row" style="font-size:12px"><span><span style="color:#6FE0D8">━</span> vent moyen</span><span><span style="color:#F59E4B">┅</span> rafales</span><span class="t3">nœuds</span></div>${chart(hrs)}</div>`;
+  // jours suivants
+  let days='';for(let k=1;k<=4;k++){const t=n+k*864e5,d=dayNav(t);if(!d)continue;days+=`<div class="day"><b style="font-size:14px">${esc(dayLbl(t))}</b>${compass(d.dir,34,windCol(d.avg))}<div style="font-size:13px">${Math.round(d.avg)} nds · rafales ${Math.round(d.gmax)}<div class="t2" style="font-size:12px">${esc(d.v[1])} · houle ${nf(d.hmax)} m</div></div><span class="pill b-${d.v[0]}"><i></i></span></div>`}
+  if(days)h+=`<div class="sh">Les jours suivants</div><div class="card" style="padding:4px 18px">${days}</div>`;
+  h+=`<p class="src">Prévisions Open-Meteo (modèles GFS, ECMWF, ondes Copernicus). Les recommandations sont calculées à partir de l’orientation de chaque baie face au vent et à la houle : elles aident à décider, la décision reste au skipper.</p>`;
+  el.innerHTML=h;
+}
+function rankRow(r,k){const L_=lvl(r.c.sc),col={ok:'#5FD39A',mid:'#F2D24B',warn:'#F59E4B',bad:'#FF6B6B'}[L_[0]];
+  return `<div class="rk"><span class="n" style="background:${col}">${k+1}</span><div><b>${esc(r.sp.nom)}</b><small>${esc(reason(r.c))}${r.dist?' · '+nf(r.dist)+' mi':''}</small></div><div style="text-align:right"><span class="c-${L_[0]}" style="font-size:12.5px;font-weight:650">${L_[1]}</span><div class="sbar"><i style="width:${Math.round(r.c.sc)}%;background:${col}"></i></div></div></div>`}
+
+/* ================= voyage ================= */
+const notes=load('notes',{});
+let souv=load('souv',[]);
+function renderTrip(){
+  const ti=tripIdx(Date.now());
+  $('tripState').textContent=ti<0?`J-${Math.ceil((T0-Date.now())/864e5)}`:ti<11?`Jour ${ti+1} sur 11`:'Terminé';
+  $('s-iti').innerHTML=JOURS.map((j,i)=>{const d=new Date(T0+i*864e5+12*36e5),n=souv.filter(s=>+s.jour===i+1).length,nmv=legNm(j);
+    let fc='';if(WX){const t=T0+i*864e5+12*36e5;if(t>Date.now()-864e5&&t<WX.time[WX.time.length-1]){const c=comfortNight(S[j.to],t);const dn=dayNav(t);if(c&&dn){const L_=lvl(c.sc);fc=`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px"><span class="pill b-${dn.v[0]}"><i></i>${Math.round(dn.avg)}–${Math.round(dn.gmax)} nds ${cardinal(dn.dir)}</span><span class="pill b-${L_[0]}"><i></i>Nuit ${L_[1].toLowerCase()}</span></div>`}}}
+    return `<div class="tli${ti===i?' now':''}"><div class="tld"><b>${d.getUTCDate()}</b><span>${JOURSEM[d.getUTCDay()].replace('.','')}</span></div><div class="card">
+      <div class="row" style="align-items:flex-start"><h3>${esc(j.titre)}</h3><span class="t3" style="font-size:12px">J${i+1}</span></div>
+      <div class="t2" style="font-size:13px;margin-top:3px">${esc(S[j.from].nom)} → ${esc(S[j.to].nom)}${j.via?' · escale '+j.via.map(v=>esc(S[v].nom)).join(', '):''}</div>
+      <p class="t2" style="font-size:13.5px;margin:8px 0 0">${esc(j.detail)}</p>${fc}
+      <div class="row" style="margin-top:10px;font-size:12.5px"><span style="color:var(--aq)">${nmv?nf(nmv)+' milles · '+fmtH(nmv/6):'Au port'}</span>${n?`<span class="t2">${n} souvenir${n>1?'s':''}</span>`:''}</div>
+      <textarea class="note" rows="1" data-note="${i}" placeholder="Ajouter une note">${esc(notes[i]||'')}</textarea></div></div>`}).join('');
+}
+$('s-iti').addEventListener('input',e=>{const i=e.target.dataset.note;if(i!==undefined){notes[i]=e.target.value;save('notes',notes)}});
+document.querySelector('.seg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;document.querySelectorAll('.seg button').forEach(x=>x.classList.toggle('on',x===b));$('s-iti').hidden=b.dataset.s!=='iti';$('s-ck').hidden=b.dataset.s!=='ck'});
+const CHECK=['Gilets de sauvetage adaptés à chacun','Trousse de secours et médicaments','Crème solaire, chapeaux, lunettes','VHF testée','Papiers d’identité, documents du bateau, assurance','Cartes marines hors ligne (Navionics…)','Masques, tubas et palmes','Sac étanche pour téléphones','Batterie externe et câble pour le téléphone de bord','Gaffe et bout pour prendre une bouée','Formalités douanières anticipées'];
+const ck=load('ck',{});
+function renderCk(){const done=CHECK.filter((_,i)=>ck[i]).length;$('ckTxt').textContent=`${done} sur ${CHECK.length} prêts`;$('ckRing').style.strokeDashoffset=113*(1-done/CHECK.length);
+  $('ckList').innerHTML=CHECK.map((t,i)=>`<label><input type="checkbox" data-i="${i}" ${ck[i]?'checked':''}><span>${esc(t)}</span></label>`).join('')}
+$('ckList').addEventListener('change',e=>{const i=e.target.dataset.i;if(i!==undefined){ck[i]=e.target.checked;save('ck',ck);renderCk()}});
+
+/* ================= souvenirs ================= */
+function renderSouv(){
+  $('souvCount').textContent=souv.length?`${souv.length} moment${souv.length>1?'s':''} gardé${souv.length>1?'s':''}`:'Ajoutez le premier souvenir avec +';
+  $('souvList').innerHTML=souv.slice().reverse().map(s=>`<div class="mem${s.img?'':' txt'}">${s.img?`<img src="${s.img}" alt="">`:''}<div><div class="t3" style="font-size:11px">Jour ${esc(s.jour)} · ${esc(s.date)}</div>${s.img?esc(s.texte):'« '+esc(s.texte)+' »'}<div style="margin-top:6px"><button class="t3" data-del="${s.id}" style="font-size:11px">Supprimer</button></div></div></div>`).join('');
+}
+$('souvList').addEventListener('click',e=>{const id=e.target.dataset.del;if(!id)return;souv=souv.filter(s=>String(s.id)!==id);save('souv',souv);renderSouv();renderTrip()});
+$('sJour').innerHTML=JOURS.map((j,i)=>`<option value="${i+1}">Jour ${i+1} · ${new Date(T0+i*864e5+12*36e5).getUTCDate()} déc. · ${esc(j.titre)}</option>`).join('');
+let pending=null;const fileIn=$('sFile');
+$('fab').onclick=()=>{const ti=tripIdx(Date.now());$('sJour').value=Math.min(11,Math.max(1,ti+1));$('ov').classList.add('on')};
+const closeOv=()=>{$('ov').classList.remove('on');pending=null;$('sTxt').value='';$('sMsg').textContent='';const p=$('pick');p.innerHTML='<span>Ajouter une photo</span>';p.appendChild(fileIn)};
+$('ovClose').onclick=closeOv;$('ov').addEventListener('click',e=>{if(e.target===$('ov'))closeOv()});
+function compress(file){return new Promise((res,rej)=>{const url=URL.createObjectURL(file);const img=new Image();img.onload=()=>{const m=1100,s=Math.min(1,m/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);res(c.toDataURL('image/jpeg',.72))};img.onerror=()=>rej();img.src=url})}
+fileIn.addEventListener('change',async()=>{const f=fileIn.files[0];if(!f)return;try{pending=await compress(f);const p=$('pick');p.innerHTML=`<img src="${pending}" alt="">`;p.appendChild(fileIn)}catch(e){$('sMsg').textContent='Photo illisible.'}});
+$('sAdd').onclick=()=>{const texte=$('sTxt').value.trim();if(!texte&&!pending){$('sMsg').textContent='Ajoutez une photo ou un texte.';return}
+  souv.push({id:Date.now(),jour:$('sJour').value,date:new Date().toLocaleString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}),texte,img:pending,pos:lastFix?[lastFix.lat,lastFix.lon]:null});
+  if(!save('souv',souv)){souv.pop();$('sMsg').textContent='Mémoire du téléphone pleine pour l’app : supprimez d’anciens souvenirs.';return}
+  closeOv();renderSouv();renderTrip()};
+
+/* ================= démarrage ================= */
+drawTrk();if(LAY.trk)gTrk.addTo(map);
+if(trk.length){const l=trk[trk.length-1];lastFix={lat:l[0],lon:l[1],t:l[2],acc:null,kn:null};drawMe();map.setView([l[0],l[1]],REGION.contains([l[0],l[1]])?13:12,{animate:false});$('gtxt').textContent='Localisation…';$('gdot').className='dot off'}
+renderTimes();drawWx();applyLayers();renderSheet();renderTrip();renderCk();renderSouv();
+startGeo();refresh();
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
