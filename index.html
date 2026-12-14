@@ -41,6 +41,7 @@ input,select,textarea{font:inherit;color:var(--tx)}
 #v-map{overflow:hidden}
 #map{position:absolute;inset:0;background:#0b1820}
 .leaflet-container{background:#0b1820;font-family:var(--f)}
+.osmdark{filter:invert(1) hue-rotate(195deg) brightness(.92) contrast(.88) saturate(.55)}
 .leaflet-control-attribution{background:rgba(6,18,26,.6)!important;color:#7b8f9b!important;font-size:9px!important;border-radius:8px 0 0 0}
 .leaflet-control-attribution a{color:#9fb3bf!important}
 .top{position:absolute;z-index:500;left:12px;right:12px;top:calc(var(--st) + 10px);display:flex;flex-direction:column;gap:8px;pointer-events:none}
@@ -304,7 +305,9 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b
 
 /* ================= carte ================= */
 const map=L.map('map',{zoomControl:false,worldCopyJump:true,minZoom:2,attributionControl:true,preferCanvas:false}).setView([17.98,-62.95],10);
-L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{subdomains:'abcd',maxZoom:19,attribution:'© OpenStreetMap · © CARTO · météo Open-Meteo'}).addTo(map);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{subdomains:'abc',maxZoom:19,className:'osmdark',attribution:'© OpenStreetMap · © OpenSeaMap · météo Open-Meteo'}).addTo(map);
+map.createPane('sea').style.zIndex=250;
+L.tileLayer('https://tiles.openseamap.org/seamark/{z}/{x}/{y}.png',{pane:'sea',maxNativeZoom:18,maxZoom:19,opacity:.9}).addTo(map);
 const LAY=Object.assign({wind:true,cur:true,spots:true,trk:true},load('layers',{}));
 const gWind=L.layerGroup(),gCur=L.layerGroup(),gSpots=L.layerGroup(),gTrk=L.layerGroup(),gMe=L.layerGroup().addTo(map),gReg=L.layerGroup().addTo(map);
 document.querySelectorAll('#lay input').forEach(i=>{i.checked=!!LAY[i.dataset.l];i.onchange=()=>{LAY[i.dataset.l]=i.checked;save('layers',LAY);applyLayers()}});
